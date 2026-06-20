@@ -1,0 +1,76 @@
+/* Keyboard.css */
+
+.keyboard-wrapper {
+  overflow-x: auto;
+  padding: 12px 0 20px;
+  display: flex;
+  justify-content: center;
+}
+
+.keyboard {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  height: 140px;
+  user-select: none;
+}
+
+/* Weiße Tasten */
+.key.white {
+  position: relative;
+  width: 36px;
+  height: 140px;
+  background: #fff;
+  border: 1px solid #999;
+  border-radius: 0 0 5px 5px;
+  cursor: pointer;
+  z-index: 1;
+  transition: background 0.1s;
+  flex-shrink: 0;
+}
+
+.key.white:hover:not(.disabled) {
+  background: #eef;
+}
+
+/* Schwarze Tasten */
+.key.black {
+  position: relative;
+  width: 24px;
+  height: 88px;
+  background: #222;
+  border: 1px solid #000;
+  border-radius: 0 0 4px 4px;
+  cursor: pointer;
+  z-index: 2;
+  margin-left: -12px;
+  margin-right: -12px;
+  transition: background 0.1s;
+  flex-shrink: 0;
+}
+
+.key.black:hover:not(.disabled) {
+  background: #444;
+}
+
+/* Feedback */
+.key.correct {
+  background: #4caf50 !important;
+}
+
+.key.wrong {
+  background: #f44336 !important;
+}
+
+.key.black.correct {
+  background: #2e7d32 !important;
+}
+
+.key.black.wrong {
+  background: #b71c1c !important;
+}
+
+.key.disabled {
+  cursor: default;
+  pointer-events: none;
+}
