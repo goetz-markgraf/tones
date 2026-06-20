@@ -82,6 +82,8 @@ export function getKeyboardKeys(clef = 'treble') {
 export function getNoteRange(clef, accidentalMode, keySignature, maxLedgerLines) {
   const startOct = clef === 'treble' ? 3 : 2
   const endOct   = clef === 'treble' ? 6 : 5
+  const keyboardStartOct = startOct
+  const keyboardEndOct   = endOct
 
   const useFlats = keySignature?.useFlats ?? false
   const chromatic = useFlats ? FLAT_NOTES : SHARP_NOTES
@@ -89,9 +91,12 @@ export function getNoteRange(clef, accidentalMode, keySignature, maxLedgerLines)
   let allowedChromatic
   if (accidentalMode === 'none') {
     // Nur Stammtöne (keine #/b)
-    allowedChromatic = chromatic.filter(n => !n.includes('#') && !n.includes('b'))
+    allowedChromatic = NATURAL_NOTES
   } else if (accidentalMode === 'all') {
-    allowedChromatic = chromatic
+    // Alle 12 Halbtöne – schwarze Tasten in beiden Schreibweisen anbieten
+    allowedChromatic = [
+      'C', 'C#', 'Db', 'D', 'D#', 'Eb', 'E', 'F', 'F#', 'Gb', 'G', 'G#', 'Ab', 'A', 'A#', 'Bb', 'B'
+    ]
   } else {
     // 'key': Stammtöne + Vorzeichen der Tonart
     const acc = keySignature?.accidentals ?? []
@@ -104,7 +109,9 @@ export function getNoteRange(clef, accidentalMode, keySignature, maxLedgerLines)
   const result = []
   for (let oct = startOct; oct <= endOct; oct++) {
     for (const note of allowedChromatic) {
-      if (oct === endOct && note.replace('#','').replace('b','') !== 'C') continue
+      const baseNote = note.replace('#','').replace('b','')
+      // Letzte Oktave: nur reines C erlaubt (keine Vorzeichen, kein anderer Ton)
+      if (oct === endOct && note !== 'C') continue
       const ledger = getLedgerLines(note, oct, clef)
       if (ledger > maxLedgerLines) continue
 
