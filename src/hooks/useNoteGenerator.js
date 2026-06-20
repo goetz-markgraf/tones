@@ -2,14 +2,17 @@ import { useState, useCallback } from 'react'
 import { getRandomNote, getRandomClef } from '../utils/notes'
 
 /**
- * useNoteGenerator – Hook für zufällige Notengenerierung
+ * useNoteGenerator
+ * settings: { clefMode, accidentalMode, keySignature, maxLedgerLines }
  */
-export function useNoteGenerator(withAccidentals) {
+export function useNoteGenerator(settings) {
+  const { clefMode, accidentalMode, keySignature, maxLedgerLines } = settings
+
   const generateNext = useCallback(() => {
-    const clef = getRandomClef()
-    const note = getRandomNote(clef, withAccidentals)
+    const clef = getRandomClef(clefMode)
+    const note = getRandomNote(clef, accidentalMode, keySignature, maxLedgerLines)
     return { clef, ...note }
-  }, [withAccidentals])
+  }, [clefMode, accidentalMode, keySignature, maxLedgerLines])
 
   const [current, setCurrent] = useState(() => generateNext())
 

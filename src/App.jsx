@@ -1,60 +1,85 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 import Staff from './components/Staff'
 import Keyboard from './components/Keyboard'
 import Stats from './components/Stats'
-import DifficultySelector from './components/DifficultySelector'
+import SettingsPanel from './components/SettingsPanel'
 import { useAudio } from './hooks/useAudio'
 import { useNoteGenerator } from './hooks/useNoteGenerator'
-import { toToneNote, NOTE_DISPLAY_NAMES } from './utils/notes'
+import { toToneNote, NOTE_DISPLAY_NAMES, KEY_SIGNATURES } from './utils/notes'
 import './App.css'
 
 const FEEDBACK_DELAY = 2000
 
+const DEFAULT_SETTINGS = {
+  clefMode: 'both',          // 'both' | 'treble' | 'bass'
+  accidentalMode: 'none',    // 'none' | 'all' | 'key'
+  keySignature: KEY_SIGNATURES[0], // C-Dur oder 'random'
+  maxLedgerLines: 1,
+}
+
+// Löst 'random'-Tonart zu einer konkreten auf
+function resolveKeySignature(ks) {
+  if (ks === 'random') {
+    return KEY_SIGNATURES[Math.floor(Math.random() * KEY_SIGNATURES.length)]
+  }
+  return ks
+}
+
 export default function App() {
-  const [withAccidentals, setWithAccidentals] = useState(false)
+  const [settings, setSettings] = useState(DEFAULT_SETTINGS)
+  const [resolvedKey, setResolvedKey] = useState(KEY_SIGNATURES[0])
   const [stats, setStats] = useState({ correct: 0, wrong: 0 })
-  const [feedback, setFeedback] = useState(null) // { correct, guess, isCorrect }
+  const [feedback, setFeedback] = useState(null)
   const [disabled, setDisabled] = useState(false)
 
-  const { current: currentNote, next: nextNote } = useNoteGenerator(withAccidentals)
+  // Wenn Tonart auf 'random' gesetzt → einmal auflösen
+  useEffect(() => {
+    setResolvedKey(resolveKeySignature(settings.keySignature))
+  }, [settings.keySignature])
+
+  const noteSettings = {
+    clefMode: settings.clefMode,
+    accidentalMode: settings.accidentalMode,
+    keySignature: resolvedKey,
+    maxLedgerLines: settings.maxLedgerLines,
+  }
+
+  const { current: currentNote, next: nextNote } = useNoteGenerator(noteSettings)
   const { playNote } = useAudio()
 
   const handleKeyPress = useCallback(
     async (keyId) => {
       if (disabled) return
       const correctId = currentNote.id
-
       setDisabled(true)
 
       if (keyId === correctId) {
-        // Richtig
         setFeedback({ correct: correctId, guess: keyId, isCorrect: true })
-        setStats((s) => ({ ...s, correct: s.correct + 1 }))
+        setStats(s => ({ ...s, correct: s.correct + 1 }))
         await playNote(toToneNote(currentNote.note, currentNote.octave))
       } else {
-        // Falsch
         setFeedback({ correct: correctId, guess: keyId, isCorrect: false })
-        setStats((s) => ({ ...s, wrong: s.wrong + 1 }))
+        setStats(s => ({ ...s, wrong: s.wrong + 1 }))
       }
 
       setTimeout(() => {
         setFeedback(null)
         setDisabled(false)
+        // Bei random-Tonart neue auflösen
+        if (settings.keySignature === 'random') {
+          setResolvedKey(resolveKeySignature('random'))
+        }
         nextNote()
       }, FEEDBACK_DELAY)
     },
-    [disabled, currentNote, playNote, nextNote]
+    [disabled, currentNote, playNote, nextNote, settings.keySignature]
   )
 
-  // Schwierigkeit geändert → neue Note
-  const handleDifficultyChange = useCallback(
-    (val) => {
-      setWithAccidentals(val)
-      setFeedback(null)
-      setDisabled(false)
-    },
-    []
-  )
+  const handleSettingsChange = useCallback((newSettings) => {
+    setSettings(newSettings)
+    setFeedback(null)
+    setDisabled(false)
+  }, [])
 
   const clefLabel = currentNote.clef === 'treble' ? 'Violinschlüssel' : 'Bassschlüssel'
   const noteName = NOTE_DISPLAY_NAMES[currentNote.note] || currentNote.note
@@ -63,13 +88,13 @@ export default function App() {
     <div className="app">
       <h1>🎹 Tones – Vom-Blatt-Lesen</h1>
 
-      <DifficultySelector withAccidentals={withAccidentals} onChange={handleDifficultyChange} />
+      <SettingsPanel settings={settings} onChange={handleSettingsChange} />
 
       <Stats correct={stats.correct} wrong={stats.wrong} />
 
       <div className="staff-area">
         <p className="clef-label">{clefLabel}</p>
-        <Staff note={currentNote} />
+        <Staff note={currentNote} keySignature={resolvedKey} accidentalMode={settings.accidentalMode} />
         {feedback && (
           <div className={`feedback-msg ${feedback.isCorrect ? 'ok' : 'fail'}`}>
             {feedback.isCorrect
